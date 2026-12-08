@@ -15,17 +15,23 @@ class Config
     private string $apiSecret;
     private string $baseUrl;
     private int $timeout;
+    /** @var callable|null */
+    private $requestId;
 
     /**
      * Falls back to the environment when an argument is omitted: `TQ_API_KEY`,
      * `TQ_API_SECRET`, `TQ_API_URL` (default `https://api.touchque.com`).
      * The same API key and secret as the main Touchque SDK. `$timeout` is milliseconds.
+     * `$requestId` returns your own request id for the current call, sent as `X-Request-Id`
+     * (1-64 of `A-Z a-z 0-9 . _ -`); called once per API request. When it is omitted, returns
+     * nothing or returns an invalid id, the SDK sends `rq_` and 16 random characters.
      */
     public function __construct(
         ?string $apiKey = null,
         ?string $apiSecret = null,
         ?string $baseUrl = null,
-        int $timeout = 10000
+        int $timeout = 10000,
+        ?callable $requestId = null
     ) {
         $apiKey = $apiKey ?? (getenv('TQ_API_KEY') ?: null);
         $apiSecret = $apiSecret ?? (getenv('TQ_API_SECRET') ?: null);
@@ -42,6 +48,27 @@ class Config
         $this->apiSecret = $apiSecret;
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->timeout = $timeout;
+        $this->requestId = $requestId;
+    }
+
+    /**
+     * @internal The X-Request-Id for one API request: the `requestId` callable's (the fifth
+     * argument: your own request id for the current call, 1-64 of `A-Z a-z 0-9 . _ -`) when
+     * valid, else a new `rq_` id.
+     */
+    public function nextRequestId(): string
+    {
+        if ($this->requestId !== null) {
+            try {
+                $own = ($this->requestId)();
+                if (RequestId::isValid($own)) {
+                    return $own;
+                }
+            } catch (\Throwable $e) {
+                // a provider must never break a request
+            }
+        }
+        return RequestId::generate();
     }
 
     /** Allow plaintext http only for localhost / loopback (local development). */

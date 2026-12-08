@@ -3,6 +3,7 @@
 namespace Touchque\DeviceRisk\Http;
 
 use Touchque\DeviceRisk\Config;
+use Touchque\DeviceRisk\RequestId;
 use Touchque\DeviceRisk\Exceptions\TouchqueAPIException;
 use Touchque\DeviceRisk\Exceptions\TouchqueFeatureException;
 use Touchque\DeviceRisk\Exceptions\TouchqueNetworkException;
@@ -14,7 +15,7 @@ use Touchque\DeviceRisk\Exceptions\TouchqueNetworkException;
  */
 class HttpClient
 {
-    public const SDK_VERSION = '1.1.0';
+    public const SDK_VERSION = '1.2.0';
     private Config $config;
 
     public function __construct(Config $config)
@@ -63,7 +64,9 @@ class HttpClient
         $nonce = bin2hex(random_bytes(16));
         $signature = $this->signRequest($method, $pathWithQuery, $bodyStr, $timestamp, $nonce);
 
+        $requestId = $this->config->nextRequestId();
         $headers = [
+            RequestId::HEADER . ': ' . $requestId,
             'x-api-key: ' . $this->config->getApiKey(),
             'x-signature: ' . $signature,
             'x-timestamp: ' . $timestamp,
@@ -98,7 +101,7 @@ class HttpClient
         }
 
         if ($error || $raw === false) {
-            throw new TouchqueNetworkException('Network error: ' . $error);
+            throw new TouchqueNetworkException('Network error: ' . $error, 0, ['requestId' => $requestId]);
         }
 
         $headerText = substr($raw, 0, $headerSize);
@@ -117,7 +120,8 @@ class HttpClient
             if ($retryAfter !== null) {
                 $responseData['retryAfter'] = (int)$retryAfter;
             }
-            throw TouchqueFeatureException::fromResponse((string)$errorMessage, $statusCode, $responseData);
+            throw TouchqueFeatureException::fromResponse((string)$errorMessage, $statusCode, $responseData)
+                ->withRequestId(RequestId::answered($headerText, $responseData, $requestId, $statusCode));
         }
 
         return $responseData;
