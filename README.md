@@ -227,11 +227,11 @@ Verify Touchque webhooks with the main Touchque SDK, then compare `event` with
 
 Every `TouchqueAPIException` carries two ids, 5xx errors included:
 
-- `$e->getCaseCode()`: the code to show your end user, e.g. "Something went wrong. Tell support: OR-7K2P-9QXM". A 5xx answer
-  carries an error case code (`TQ-…` or `OR-…`); a refusal carries its "Why?" code (`K7P-2QX`). It may be null.
+- `$e->getCaseCode()`: the code to show your end user, e.g. "Something went wrong. Tell support: 7K2-P9Q-XMB". A 5xx answer
+  carries an error code (9 characters, XXX-XXX-XXX); a refusal carries its "Why?" code (`K7P-2QX`). It may be null.
 - `$e->getRequestId()`: the call's `X-Request-Id` (not an identification's `requestId`). Log it with your own error.
 
-Your team can search both in the Touchque dashboard (Reports → Errors). Every API request sends `X-Request-Id`: pass a callable as `Config`'s fifth argument (`requestId`), e.g. `fn () => $request->headers->get('X-Request-Id')`,
+Your team can open the code in the Touchque dashboard (Reports → Errors); an error opened there shows its request id, to match your logs. Every API request sends `X-Request-Id`: pass a callable as `Config`'s fifth argument (`requestId`), e.g. `fn () => $request->headers->get('X-Request-Id')`,
 to reuse your own id (1-64 of `A-Z a-z 0-9 . _ -`), otherwise the SDK sends `rq_` and 16 random characters.
 A `TouchqueNetworkException` carries the `getRequestId()` it sent.
 

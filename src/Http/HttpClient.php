@@ -15,7 +15,7 @@ use Touchque\DeviceRisk\Exceptions\TouchqueNetworkException;
  */
 class HttpClient
 {
-    public const SDK_VERSION = '1.2.0';
+    public const SDK_VERSION = '1.2.1';
     private Config $config;
 
     public function __construct(Config $config)

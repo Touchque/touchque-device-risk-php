@@ -62,7 +62,7 @@ class RequestIdTest extends TestCase
     {
         self::$api->opts(['serverError' => true]);
         $e = $this->failedCheck(fn () => 'mine-1');
-        $this->assertSame([500, 'OR-7K2P-9QXM', 'mine-1'], [$e->getStatus(), $e->getCaseCode(), $e->getRequestId()]);
+        $this->assertSame([500, '7K2-P9Q-XMB', 'mine-1'], [$e->getStatus(), $e->getCaseCode(), $e->getRequestId()]);
         $this->assertSame(['mine-1'], $this->sentIds());
     }
 
